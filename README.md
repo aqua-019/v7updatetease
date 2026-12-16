@@ -15,6 +15,8 @@ It is a static site with one small server function. There is no build step and n
 | `data/status.json` | **The facts.** Every card, row, date and link on the page comes from this file. |
 | `api/live.mjs` | Server function at `/api/live`. Reads pull request states, last pushes and the latest release from GitHub. |
 | `vercel.json` | Security headers, caching, and the function's settings. |
+| `scripts/check-status.mjs` | Checks the facts file before it is committed. Not part of the site. |
+| `.github/workflows/check-data.yml` | Runs that check on GitHub whenever the facts file changes. |
 | `favicon.svg` | The house clover. |
 
 ## Put it on Vercel
@@ -66,6 +68,21 @@ Always change `checkedAt` when the facts change. The file is one record per line
 In any text, a name that has a card in `PEOPLE` becomes a link to that card, and an issue number such as `#11440` becomes a link to GitHub when the file already holds a link for that number.
 
 The pull requests and repositories that `/api/live` reads are taken from `PRS` and `REPOS`, so adding one there is enough.
+
+## The daily refresh
+
+The facts file is refreshed once a day by a scheduled Claude task, at 07:20 New York time, shortly after the morning check of the logs and GitHub has finished. The task reads that day's check, rewrites `data/status.json`, runs the checker described below, and commits to `main`, which redeploys the site. It changes no other file.
+
+It commits nothing when the day's check is not newer than `checkedAt`, or when the checker finds a problem, and reports why instead. To pause it, switch the task off in Claude's list of scheduled tasks. The page then keeps showing the last check, and its header turns orange after 36 hours.
+
+## Check the facts file
+
+```
+node scripts/check-status.mjs
+node scripts/check-status.mjs --newer-than 2026-12-16T11:33:00Z
+```
+
+The first line checks every record's shape, its links, and the day numbers in the repository lanes. The second also fails unless `checkedAt` is later than the time given, which catches a facts change committed without a new check time. Node 18 or later, nothing to install. GitHub runs the same check on every push that touches `data/` and marks the commit when it fails. Vercel deploys either way, so run it before committing by hand.
 
 ## Look at it on your own computer
 

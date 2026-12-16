@@ -1,0 +1,17 @@
+name: Check the facts file
+on:
+  push:
+    paths: ['data/**', 'scripts/**', '.github/workflows/check-data.yml']
+  pull_request:
+    paths: ['data/**', 'scripts/**']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/check-status.mjs
